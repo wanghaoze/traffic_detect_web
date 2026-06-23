@@ -54,6 +54,22 @@ main {
 .panel-head h2 { margin: 0; }
 .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .selinfo { color: var(--muted); font-size: 13px; }
+.fps-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.fps-control input {
+  width: 72px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #11141a;
+  color: var(--text);
+  padding: 0 8px;
+}
 
 .btn {
   border: 1px solid var(--border);
@@ -84,13 +100,27 @@ main {
   background: #11141a;
 }
 .card.selected { border-color: var(--primary); }
-.card img { width: 100%; height: 120px; object-fit: cover; display: block; }
+.card img,
+.card video { width: 100%; height: 120px; object-fit: cover; display: block; background: var(--stage); }
 .card .name {
   font-size: 11px; color: var(--muted);
   padding: 6px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.media-badge {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  z-index: 1;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(0,0,0,.58);
+  border: 1px solid rgba(255,255,255,.18);
+  color: #fff;
+  font-size: 11px;
+}
 .card .check {
   position: absolute; top: 6px; right: 6px;
+  z-index: 1;
   width: 22px; height: 22px; border-radius: 50%;
   background: rgba(0,0,0,.5); border: 1px solid #fff;
   display: flex; align-items: center; justify-content: center;
@@ -130,7 +160,8 @@ main {
   min-width: 0;
   margin: 0;
 }
-.image-panel figcaption {
+.image-panel figcaption,
+.video-panel figcaption {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -196,6 +227,26 @@ main {
   align-items: flex-start;
   justify-content: flex-start;
 }
+.video-panel {
+  min-width: 0;
+  margin: 0;
+}
+.video-stage {
+  height: clamp(300px, 58vh, 760px);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--stage);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.video-stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
 
 .det-list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .det-list li {
@@ -233,11 +284,13 @@ main {
 @media (max-width: 760px) {
   .panel-head,
   .result-head,
-  .image-panel figcaption {
+  .image-panel figcaption,
+  .video-panel figcaption {
     align-items: flex-start;
     flex-direction: column;
   }
 
-  .image-stage { height: clamp(260px, 54vh, 560px); }
+  .image-stage,
+  .video-stage { height: clamp(260px, 54vh, 560px); }
   .result-imgs { grid-template-columns: 1fr; }
 }

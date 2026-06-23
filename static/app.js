@@ -9,6 +9,7 @@ const runBtn = document.getElementById("runBtn");
 const reloadBtn = document.getElementById("reloadBtn");
 const statusEl = document.getElementById("status");
 const resultsEl = document.getElementById("results");
+const videoFpsInput = document.getElementById("videoFps");
 
 function escapeHtml(value) {
   return String(value)
@@ -64,20 +65,31 @@ async function loadCandidates() {
   try {
     const res = await fetch("/api/candidates");
     const data = await res.json();
-    const imgs = data.images || [];
-    if (imgs.length === 0) {
+    if (videoFpsInput && data.video_detect_fps) {
+      videoFpsInput.value = data.video_detect_fps;
+    }
+    const items = data.items || (data.images || []).map((name) => ({ name, media_type: "image" }));
+    if (items.length === 0) {
       galleryEl.innerHTML =
-        '<p class="empty">候选目录为空。请把 5-8 张测试图片放进 candidates/ 目录后点「刷新」。</p>';
+        '<p class="empty">候选目录为空。请把测试图片或视频放进 candidates/ 目录后点「刷新」。</p>';
       return;
     }
     galleryEl.innerHTML = "";
-    imgs.forEach((name) => {
+    items.forEach((item) => {
+      const name = item.name;
+      const mediaType = item.media_type || "image";
       const card = document.createElement("div");
       const safeName = escapeHtml(name);
+      const preview =
+        mediaType === "video"
+          ? `<video src="/candidates/${encodeURIComponent(name)}" muted preload="metadata"></video>`
+          : `<img src="/candidates/${encodeURIComponent(name)}" alt="${safeName}" loading="lazy">`;
       card.className = "card";
+      card.dataset.mediaType = mediaType;
       card.innerHTML = `
         <div class="check">✓</div>
-        <img src="/candidates/${encodeURIComponent(name)}" alt="${safeName}" loading="lazy">
+        <div class="media-badge">${mediaType === "video" ? "视频" : "图片"}</div>
+        ${preview}
         <div class="name" title="${safeName}">${safeName}</div>`;
       card.addEventListener("click", () => toggle(card, name));
       galleryEl.appendChild(card);
@@ -119,6 +131,39 @@ function imageFigure(title, src, downloadName, alt) {
     </figure>`;
 }
 
+function videoFigure(title, src, downloadName) {
+  const safeTitle = escapeHtml(title);
+  const safeSrc = escapeHtml(src);
+  const safeDownloadName = escapeHtml(downloadName);
+
+  return `
+    <figure class="video-panel">
+      <figcaption>
+        <span>${safeTitle}</span>
+        <a class="icon-btn" href="${safeSrc}" download="${safeDownloadName}" title="下载" aria-label="下载">
+          ${icon("download")}
+        </a>
+      </figcaption>
+      <div class="video-stage">
+        <video src="${safeSrc}" controls preload="metadata"></video>
+      </div>
+    </figure>`;
+}
+
+function renderDetectionList(detections) {
+  const items = detections || [];
+  if (items.length === 0) return '<li class="empty">无检测目标</li>';
+  return items
+    .map((d) => {
+      const conf = Number(d.conf || 0);
+      if (Number.isFinite(d.count)) {
+        return `<li><span class="c">${escapeHtml(d.cls)}</span> ${d.count} 次 · 最高 ${(conf * 100).toFixed(1)}%</li>`;
+      }
+      return `<li><span class="c">${escapeHtml(d.cls)}</span> ${(conf * 100).toFixed(1)}%</li>`;
+    })
+    .join("");
+}
+
 function renderResults(results) {
   resultsEl.innerHTML = "";
   if (!results || results.length === 0) {
@@ -136,24 +181,30 @@ function renderResults(results) {
       resultsEl.appendChild(card);
       return;
     }
-    const dets = r.detections
-      .map(
-        (d) =>
-          `<li><span class="c">${escapeHtml(d.cls)}</span> ${(d.conf * 100).toFixed(1)}%</li>`
-      )
-      .join("");
+    const dets = renderDetectionList(r.detections);
     const originalSrc = `/candidates/${encodeURIComponent(r.input)}`;
     const resultSrc = `/outputs/${encodeURIComponent(r.output)}?t=${Date.now()}`;
+    const isVideo = r.media_type === "video";
+    const meta = isVideo
+      ? `检出 ${r.count} 次 · 抽检 ${r.detected_frames}/${r.frames} 帧 · 检测 ${r.video_detect_fps} fps · 耗时 ${r.elapsed_ms} ms`
+      : `检出 ${r.count} 个目标 · 推理 ${r.speed_ms} ms`;
+    const mediaBody = isVideo
+      ? `${videoFigure("原视频", originalSrc, r.input)}${videoFigure("检测结果", resultSrc, r.output)}`
+      : `${imageFigure("原图", originalSrc, r.input, `${r.input} 原图`)}${imageFigure(
+          "检测结果",
+          resultSrc,
+          r.output,
+          `${r.input} 检测结果`
+        )}`;
     card.innerHTML = `
       <div class="result-head">
         <h3>${safeInput}</h3>
-        <div class="meta">检出 ${r.count} 个目标 · 推理 ${r.speed_ms} ms</div>
+        <div class="meta">${meta}</div>
       </div>
       <div class="result-imgs">
-        ${imageFigure("原图", originalSrc, r.input, `${r.input} 原图`)}
-        ${imageFigure("检测结果", resultSrc, r.output, `${r.input} 检测结果`)}
+        ${mediaBody}
       </div>
-      <ul class="det-list">${dets || '<li class="empty">无检测目标</li>'}</ul>`;
+      <ul class="det-list">${dets}</ul>`;
     resultsEl.appendChild(card);
   });
 }
@@ -186,11 +237,15 @@ async function run() {
   runBtn.disabled = true;
   statusEl.textContent = "正在推理（首次会加载模型，请稍候）…";
   resultsEl.innerHTML = "";
+  const videoDetectFps = Number(videoFpsInput?.value);
   try {
     const res = await fetch("/api/detect", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ images: Array.from(selected) }),
+      body: JSON.stringify({
+        items: Array.from(selected),
+        video_detect_fps: Number.isFinite(videoDetectFps) && videoDetectFps > 0 ? videoDetectFps : undefined,
+      }),
     });
     const data = await res.json();
     if (!res.ok) {

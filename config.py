@@ -38,5 +38,10 @@ HALF = False
 # 前端一次最多可勾选的候选图数量
 MAX_CANDIDATES = 8
 
-# 允许的图片扩展名
-ALLOWED_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+# 视频检测帧率：视频输入会按这个 fps 抽帧运行 YOLO，中间帧复用最近一次检测框。
+VIDEO_DETECT_FPS = float(os.environ.get("TRAFFIC_VIDEO_DETECT_FPS", "24"))
+
+# 允许的图片 / 视频扩展名
+IMAGE_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+VIDEO_EXT = {".mp4", ".avi", ".mov", ".mkv", ".webm", ".m4v"}
+ALLOWED_EXT = IMAGE_EXT | VIDEO_EXT
