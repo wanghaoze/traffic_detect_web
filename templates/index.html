@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>交通目标检测 Demo</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <h1>交通 / 行人目标检测</h1>
+    <p class="sub">从候选图片中勾选（最多 <span id="maxN">{{ max_candidates }}</span> 张），点「确定开始」运行检测。</p>
+  </header>
+
+  <main>
+    <section class="panel candidate-panel">
+      <div class="panel-head">
+        <h2>候选图片</h2>
+        <div class="actions">
+          <span id="selInfo" class="selinfo">已选 0 张</span>
+          <button id="reloadBtn" class="btn ghost">刷新</button>
+          <button id="runBtn" class="btn primary">确定开始</button>
+        </div>
+      </div>
+      <div id="gallery" class="gallery"></div>
+    </section>
+
+    <section class="panel result-panel">
+      <h2>检测结果</h2>
+      <div id="status" class="status"></div>
+      <div id="results" class="results"></div>
+    </section>
+  </main>
+
+  <script>window.MAX_CANDIDATES = {{ max_candidates }};</script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
